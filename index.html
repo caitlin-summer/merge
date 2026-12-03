@@ -79,9 +79,8 @@ ol.list li.hl{background:var(--butter);color:var(--ink);border-radius:8px;border
     <section>
       <div class="label">Cách chơi</div>
       <ol class="how">
-        <li>Chạm thùng có tia sét để lấy món mới, mỗi lần tốn 1 năng lượng.</li>
+        <li>Chạm nút Bánh, Burger hoặc Sushi để lấy món mới, mỗi lần tốn 1 năng lượng.</li>
         <li>Kéo hai món giống nhau vào nhau để ghép thành món xịn hơn. Chạm lần lượt hai món cũng được.</li>
-        <li>Ghép món cạnh thùng carton để mở nó ra.</li>
         <li>Kéo món khách cần vào thẻ khách, hoặc chạm thẻ khách để giao tự động. Xong đơn nhận xu và sao.</li>
         <li>Hết năng lượng thì chờ hồi, hoặc chạm ô năng lượng để đổi 30 xu lấy 10.</li>
         <li>P hoặc Esc để tạm dừng, nút ✕ để về menu. Tiến trình tự lưu.</li>
@@ -276,13 +275,14 @@ function setMusicLevel(l) { mus.level = l; if (mus.master && ac) mus.master.gain
 let W = 480, H = 760, pxScale = 1, layout = 'port', anim = 0, lastFrame = 0;
 const G = {};
 function geo() {
-  if (layout === 'port') { G.cols = 7; G.rows = 8; G.cs = 62; G.x0 = 23; G.y0 = 198; }
+  if (layout === 'port') { G.cols = 7; G.rows = 8; G.cs = 56; G.x0 = 44; G.y0 = 198; }
   else { G.cols = 9; G.rows = 6; G.cs = 78; G.x0 = 24; G.y0 = 70; }
 }
-const custRect = i => layout === 'port' ? { x: 10 + i * 155, y: 62, w: 150, h: 122 } : { x: 748, y: 70 + i * 158, w: 196, h: 150 };
+const custRect = i => layout === 'port' ? { x: 10 + i * 155, y: 62, w: 150, h: 122 } : { x: 748, y: 70 + i * 124, w: 196, h: 118 };
+const genRect = i => layout === 'port' ? { x: 20 + i * 150, y: 662, w: 140, h: 54 } : { x: 748 + i * 68, y: 452, w: 60, h: 60 };
 const EMAX = 40, ERATE = 8000, SAVE_KEY = 'bepGhepSave';
 const ENERGY = { x: 62, y: 10, w: 130, h: 40 }, COIN = { x: 200, y: 10, w: 120, h: 40 };
-const S = { phase: 'menu', grid: null, coins: 0, xp: 0, level: 1, energy: EMAX, eAt: 0, cust: [], sel: null, held: null, dots: [], texts: [], msg: null };
+const S = { press: [0, 0, 0], phase: 'menu', grid: null, coins: 0, xp: 0, level: 1, energy: EMAX, eAt: 0, cust: [], sel: null, held: null, dots: [], texts: [], msg: null };
 let bubbles = [], ptr = null;
 const show = (id, on) => $(id).classList.toggle('hide', !on);
 const say = t => { S.msg = { text: t, life: 2 }; };
@@ -362,16 +362,29 @@ function buildSprites() {
   const mk = fn => { const s = document.createElement('canvas'); s.width = s.height = n; const c = s.getContext('2d'); c.scale(n / 100, n / 100); fn(c); return s; };
   for (let ch = 0; ch < 3; ch++) {
     for (let t = 0; t < 5; t++) spr.i[ch][t] = mk(c => { tile(c, ch); c.save(); c.translate(50, 53); c.scale(0.78, 0.78); c.translate(-50, -50); PAINT[ch][t](c); c.restore(); pips(c, t); });
-    spr.g[ch] = mk(c => { tile(c, ch); paintBox(c, ch); });
   }
-  spr.x = mk(paintCarton);
 }
 const SKIN = ['#ffd9b8', '#e8b08a', '#c98d6b'], HAIR = ['#c9402a', '#3a2a24', '#f2c24b', '#6b4430'], SHIRT = [C.mint, '#7fb7f0', '#ff8fb8', '#b895f2'];
-function avatar(c, look) {
-  rrect(c, SHIRT[look[2]], 18, 74, 64, 40, 18); circ(c, SKIN[look[0]], 50, 46, 27);
-  P(c, HAIR[look[1]], () => { c.arc(50, 44, 29, Math.PI * 1.03, Math.PI * 1.97); c.closePath(); });
-  if (look[3]) circ(c, HAIR[look[1]], 50, 12, 10);
+const CHARS = [
+  { skin: '#ffd9b8', hair: '#c9402a', shirt: '#7bd3b0', style: 'bun' },
+  { skin: '#c98d6b', hair: '#3a2a24', shirt: '#7fb7f0', style: 'short', glasses: 1 },
+  { skin: '#e8b08a', hair: '#f2c24b', shirt: '#ff8fb8', style: 'long' },
+  { skin: '#ffd9b8', hair: '#6b4430', shirt: '#b895f2', style: 'cap' },
+  { skin: '#e8b08a', hair: '#cfcfda', shirt: '#ffb55c', style: 'bun', glasses: 1 },
+  { skin: '#c98d6b', hair: '#ffffff', shirt: '#ffffff', style: 'chef' }
+];
+function avatar(c, i) {
+  const h = CHARS[i % CHARS.length];
+  if (h.style === 'long') rrect(c, h.hair, 18, 22, 64, 66, 24);
+  rrect(c, h.shirt, 18, 74, 64, 40, 18); circ(c, h.skin, 50, 46, 27);
+  const cap = () => P(c, h.hair, () => { c.arc(50, 44, 29, Math.PI * 1.03, Math.PI * 1.97); c.closePath(); });
+  if (h.style === 'short' || h.style === 'long') cap();
+  if (h.style === 'bun') { cap(); circ(c, h.hair, 50, 12, 10); }
+  if (h.style === 'cap') { P(c, C.coral, () => { c.moveTo(21, 40); c.arc(50, 40, 29, Math.PI, 0); c.closePath(); }); rrect(c, C.coral, 46, 36, 42, 9, 4); }
+  if (h.style === 'chef') { circ(c, '#fff', 34, 18, 12); circ(c, '#fff', 66, 18, 12); circ(c, '#fff', 50, 12, 13); rrect(c, '#fff', 26, 22, 48, 16, 5); }
   face(c, 0);
+  if (h.glasses) { c.strokeStyle = C.ink; c.lineWidth = 3.5; [36, 64].forEach(x => { c.beginPath(); c.arc(x, 48, 10, 0, TAU); c.stroke(); }); c.beginPath(); c.moveTo(46, 48); c.lineTo(54, 48); c.stroke(); }
+  if (h.style === 'chef') P(c, '#6b4430', () => c.ellipse(50, 61, 12, 4, 0, 0, TAU), 2.5);
 }
 function icon(n, radius) {
   const el = document.createElement('canvas'); el.width = el.height = n;
@@ -418,6 +431,7 @@ function pack() { const l = []; S.grid.forEach((row, r) => row.forEach((o, c) =>
 function unpack(l) {
   newGrid();
   for (const o of l) {
+    if (o.k !== 'i') continue;
     let r = o.r, c = o.c;
     if (r >= G.rows || c >= G.cols || S.grid[r][c]) {
       const e = nearestEmpty(Math.min(r, G.rows - 1), Math.min(c, G.cols - 1));
@@ -428,6 +442,8 @@ function unpack(l) {
   }
 }
 function newCust() {
+  const used = new Set(S.cust.map(c => c.look));
+  let look; do { look = ri(CHARS.length); } while (used.has(look) && used.size < CHARS.length);
   const lv = S.level, maxT = Math.min(4, 1 + (lv >> 1)), minT = lv > 4 ? 2 : 1, n = lv >= 3 && Math.random() < 0.4 ? 2 : 1, orders = [];
   for (let i = 0; i < n; i++) {
     let o;
@@ -435,16 +451,13 @@ function newCust() {
     orders.push(o);
   }
   const val = orders.reduce((a, o) => a + Math.pow(2, o.t), 0);
-  return { look: [ri(3), ri(4), ri(4), ri(2)], orders, coins: 10 + val * 4, stars: Math.max(1, val >> 1), slide: 1 };
+  return { look, orders, coins: 10 + val * 4, stars: Math.max(1, val >> 1), slide: 1 };
 }
 function newGame() {
   newGrid();
-  const R = G.rows - 1;
-  for (let c = 0; c < G.cols; c++) put(R, c, { k: 'x' });
-  [1, G.cols >> 1, G.cols - 2].forEach((c, i) => put(R - 1, c, { k: 'g', ch: i }));
-  for (let i = 0; i < 6; i++) { const e = nearestEmpty(2 + ri(3), ri(G.cols)); if (e) put(e[0], e[1], { k: 'i', ch: ri(3), t: 0 }); }
+  for (let i = 0; i < 12; i++) { const e = nearestEmpty(G.rows >> 1, ri(G.cols)); if (e) put(e[0], e[1], { k: 'i', ch: ri(3), t: Math.random() < 0.25 ? 1 : 0 }); }
   S.coins = 60; S.xp = 0; S.level = 1; S.energy = EMAX; S.eAt = Date.now();
-  S.cust = [newCust(), newCust(), newCust()]; save();
+  S.cust = []; for (let i = 0; i < 3; i++) S.cust.push(newCust()); save();
 }
 function save() {
   try { lsSet(SAVE_KEY, JSON.stringify({ coins: S.coins, xp: S.xp, level: S.level, energy: S.energy, eAt: S.eAt, cells: pack(), cust: S.cust.map(c => ({ look: c.look, orders: c.orders, coins: c.coins, stars: c.stars })) })); } catch (e) {}
@@ -455,7 +468,8 @@ function load() {
   if (!d || !Array.isArray(d.cells)) return false;
   S.coins = d.coins | 0; S.xp = d.xp | 0; S.level = Math.max(1, d.level | 0); S.energy = clamp(d.energy | 0, 0, EMAX); S.eAt = d.eAt || Date.now();
   unpack(d.cells);
-  S.cust = (d.cust || []).slice(0, 3).map(c => Object.assign({}, c, { slide: 0 }));
+  const raw = (d.cust || []).slice(0, 3); S.cust = [];
+  raw.forEach(c => { const k = Object.assign({}, c, { slide: 0 }); if (typeof k.look !== 'number' || S.cust.some(q => q.look === k.look)) { const used = new Set(S.cust.map(q => q.look)); let l; do { l = ri(CHARS.length); } while (used.has(l)); k.look = l; } S.cust.push(k); });
   while (S.cust.length < 3) S.cust.push(newCust());
   regen(); return true;
 }
@@ -470,24 +484,15 @@ const cellPx = (r, c) => [G.x0 + (c + 0.5) * G.cs, G.y0 + (r + 0.5) * G.cs];
 function burst(x, y, color, n) {
   for (let i = 0; i < (n || 6); i++) { const a = rand(0, TAU), v = rand(70, 170); S.dots.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, life: 0.5, max: 0.5, r: rand(2.5, 5), color }); }
 }
-function spawn(r, c) {
-  const gen = S.grid[r][c];
+function spawnItem(ch) {
+  S.press[ch] = 1;
   if (S.energy < 1) { say('Hết năng lượng. Chạm ô năng lượng để đổi xu.'); sfx.bad(); return; }
-  const e = nearestEmpty(r, c);
+  const b = genRect(ch), tc = clamp(Math.floor((b.x + b.w / 2 - G.x0) / G.cs), 0, G.cols - 1), e = nearestEmpty(layout === 'port' ? G.rows - 1 : G.rows >> 1, tc);
   if (!e) { say('Bàn đã đầy, hãy ghép bớt món.'); sfx.bad(); return; }
   if (S.energy >= EMAX) S.eAt = Date.now();
-  S.energy--; gen.sc = 1.25;
-  put(e[0], e[1], { k: 'i', ch: gen.ch, t: Math.random() < 0.15 ? 1 : 0, x: c, y: r, sc: 0.4 });
+  S.energy--;
+  put(e[0], e[1], { k: 'i', ch, t: Math.random() < 0.15 ? 1 : 0, x: (b.x + b.w / 2 - G.x0) / G.cs - 0.5, y: (b.y + b.h / 2 - G.y0) / G.cs - 0.5, sc: 0.6 });
   sfx.spawn(); save();
-}
-function openCartons(r, c) {
-  for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    const a = r + dr, b = c + dc;
-    if (a >= 0 && b >= 0 && a < G.rows && b < G.cols && S.grid[a][b] && S.grid[a][b].k === 'x') {
-      put(a, b, { k: 'i', ch: ri(3), t: Math.random() < 0.3 ? 1 : 0, sc: 1.5 });
-      const p = cellPx(a, b); burst(p[0], p[1], '#d9a066', 10); sfx.crunch();
-    }
-  }
 }
 function drop(r1, c1, r2, c2) {
   if (r1 === r2 && c1 === c2) return;
@@ -497,7 +502,7 @@ function drop(r1, c1, r2, c2) {
   else if (b.k === 'i' && a.ch === b.ch && a.t === b.t && a.t < 4) {
     S.grid[r1][c1] = null; b.t++; b.sc = 1.5;
     const p = cellPx(r2, c2); burst(p[0], p[1], CAND[ri(6)], 10);
-    sfx.merge(b.t); openCartons(r2, c2);
+    sfx.merge(b.t);
     if (b.t === 4) { say('Món xịn nhất!'); sfx.cheer(); }
   } else if (b.k === 'i') { S.grid[r1][c1] = b; S.grid[r2][c2] = a; sfx.swap(); }
   else { sfx.bad(); return; }
@@ -595,12 +600,11 @@ cv.addEventListener('pointerdown', e => {
   if (hit(pauseBtn(), x, y)) { togglePause(); return; }
   if (hit(exitBtn(), x, y)) { toMenu(); return; }
   if (inRect(ENERGY, x, y)) { buyEnergy(); return; }
+  for (let q = 0; q < 3; q++) if (inRect(genRect(q), x, y)) { spawnItem(q); return; }
   const ci = custAt(x, y); if (ci >= 0) { autoDeliver(ci); return; }
   const rc = cellAt(x, y), r = rc[0], c = rc[1]; if (r < 0) return;
   const o = S.grid[r][c];
   if (!o) { if (S.sel) { drop(S.sel.r, S.sel.c, r, c); S.sel = null; } return; }
-  if (o.k === 'g') { spawn(r, c); return; }
-  if (o.k === 'x') { say('Ghép món ở cạnh thùng để mở nó ra.'); return; }
   if (S.sel && !(S.sel.r === r && S.sel.c === c)) {
     const a = S.grid[S.sel.r][S.sel.c];
     if (a && a.k === 'i' && a.ch === o.ch && a.t === o.t && a.t < 4) { drop(S.sel.r, S.sel.c, r, c); S.sel = null; return; }
@@ -654,6 +658,7 @@ function update(dt) {
   S.texts = S.texts.filter(q => q.life > 0);
   if (S.msg) { S.msg.life -= dt; if (S.msg.life <= 0) S.msg = null; }
   for (const cu of S.cust) if (cu.slide > 0) cu.slide = Math.max(0, cu.slide - dt * 2.5);
+  for (let q = 0; q < 3; q++) if (S.press[q] > 0) S.press[q] = Math.max(0, S.press[q] - dt * 5);
   if (S.phase !== 'playing' || !S.grid) return;
   regen();
   for (let r = 0; r < G.rows; r++) for (let c = 0; c < G.cols; c++) {
@@ -668,7 +673,7 @@ function pill(x, y, w, h, fill) {
 }
 function drawObj(o) {
   const cs = G.cs, bob = o.k === 'g' ? 1 + 0.03 * Math.sin(anim * 3) : 1, s = cs * 0.94 * o.sc * bob;
-  const sp = o.k === 'i' ? spr.i[o.ch][o.t] : (o.k === 'g' ? spr.g[o.ch] : spr.x);
+  const sp = spr.i[o.ch][o.t];
   g.drawImage(sp, G.x0 + o.x * cs + (cs - s) / 2, G.y0 + o.y * cs + (cs - s) / 2, s, s);
 }
 function drawBoard() {
@@ -698,28 +703,54 @@ function drawBoard() {
     g.drawImage(spr.i[hl.ch][hl.t], S.held.x - s / 2, S.held.y - s / 2 - 6, s, s);
   }
 }
+function bolt(x, y, s) {
+  g.beginPath(); g.moveTo(x + 9 * s, y); g.lineTo(x, y + 14 * s); g.lineTo(x + 7 * s, y + 14 * s); g.lineTo(x + 4 * s, y + 25 * s); g.lineTo(x + 16 * s, y + 9 * s); g.lineTo(x + 9 * s, y + 9 * s); g.closePath();
+  g.fillStyle = '#ffd84a'; g.fill(); g.lineWidth = 2; g.strokeStyle = C.ink; g.stroke();
+}
+function drawGens() {
+  const names = ['Bánh', 'Burger', 'Sushi'];
+  for (let ch = 0; ch < 3; ch++) {
+    const r = genRect(ch), sc = 1 - S.press[ch] * 0.1;
+    g.save(); g.translate(r.x + r.w / 2, r.y + r.h / 2); g.scale(sc, sc); g.translate(-r.w / 2, -r.h / 2);
+    pill(0, 0, r.w, r.h, TB[ch]);
+    if (layout === 'port') {
+      g.drawImage(spr.i[ch][0], 5, 5, r.h - 10, r.h - 10);
+      g.textAlign = 'left'; g.font = '18px ' + FONT; g.fillStyle = C.ink; g.fillText('Lấy ' + names[ch], 54, 24);
+      bolt(54, 28, 0.8); g.fillStyle = C.ink; g.font = '16px ' + FONT; g.fillText('-1', 72, 45);
+    } else {
+      g.drawImage(spr.i[ch][0], 8, 8, 44, 44);
+      bolt(r.w - 18, 2, 0.6);
+    }
+    g.restore();
+    if (layout !== 'port') { g.textAlign = 'center'; g.fillStyle = T.text; g.font = '14px ' + FONT; g.fillText(names[ch], r.x + r.w / 2, r.y + r.h + 15); }
+  }
+  g.textAlign = 'left';
+}
 function drawCust(i) {
-  const cu = S.cust[i], r = custRect(i), k = r.w / 150, a = 1 - cu.slide;
-  const overHeld = S.held && S.held.r != null && S.grid[S.held.r][S.held.c] && wants(cu, S.grid[S.held.r][S.held.c]);
+  const cu = S.cust[i], r = custRect(i), k = Math.min(r.w / 150, r.h / 122), ox = r.x + (r.w - 150 * k) / 2, oy = r.y + (r.h - 122 * k) / 2, a = 1 - cu.slide;
+  const ch = CHARS[cu.look % CHARS.length], it = S.held ? S.grid[S.held.r][S.held.c] : null, over = it && wants(cu, it);
   g.save(); g.globalAlpha = a; g.translate(0, -cu.slide * 20);
   g.beginPath(); rr(g, r.x, r.y, r.w, r.h, 14); g.fillStyle = '#fffdf6'; g.fill();
-  g.strokeStyle = overHeld ? C.butter : C.ink; g.lineWidth = overHeld ? 6 : 3; g.stroke();
-  g.save(); g.translate(r.x + 6 * k, r.y + 8 * k); g.scale(0.62 * k, 0.62 * k); avatar(g, cu.look); g.restore();
-  g.save(); g.beginPath(); rr(g, r.x + 3, r.y + 3, r.w - 6, r.h - 6, 12); g.restore();
+  g.strokeStyle = over ? C.butter : C.ink; g.lineWidth = over ? 6 : 3; g.stroke();
+  g.beginPath(); g.arc(ox + 37 * k, oy + 42 * k, 34 * k, 0, TAU); g.fillStyle = ch.shirt === '#ffffff' ? '#ffe0b0' : ch.shirt; g.globalAlpha = a * 0.4; g.fill(); g.globalAlpha = a;
+  g.save(); g.translate(ox + 6 * k, oy + 8 * k); g.scale(0.62 * k, 0.62 * k); avatar(g, cu.look); g.restore();
+  const n = cu.orders.length, sz = (n === 1 ? 46 : 34) * k;
   cu.orders.forEach((o, j) => {
-    const x = r.x + (78 + j * 36) * k, y = r.y + 12 * k, done = o.have >= o.need;
-    g.drawImage(spr.i[o.ch][o.t], x, y, 34 * k, 34 * k);
-    g.textAlign = 'center'; g.font = Math.round(15 * k) + 'px ' + FONT; g.fillStyle = done ? '#2f9e6b' : C.ink;
-    g.fillText(done ? 'Đủ' : o.have + '/' + o.need, x + 17 * k, y + 52 * k);
+    const cx = ox + (n === 1 ? 114 : 96 + j * 36) * k, x = cx - sz / 2, y = oy + 10 * k, done = o.have >= o.need;
+    g.drawImage(spr.i[o.ch][o.t], x, y, sz, sz); g.textAlign = 'center';
+    if (n === 1) { g.font = Math.round(12 * k) + 'px ' + FONT; g.fillStyle = C.ink; g.fillText(NAMES[o.ch][o.t], cx, y + sz + 13 * k); }
+    g.font = Math.round(15 * k) + 'px ' + FONT; g.fillStyle = done ? '#2f9e6b' : C.ink;
+    g.fillText(done ? 'Đủ' : o.have + '/' + o.need, cx, y + sz + (n === 1 ? 28 : 14) * k);
   });
-  const by = r.y + r.h - 16 * k;
-  g.beginPath(); g.arc(r.x + 22 * k, by, 8 * k, 0, TAU); g.fillStyle = '#ffd84a'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = C.ink; g.stroke();
-  g.textAlign = 'left'; g.fillStyle = C.ink; g.font = Math.round(17 * k) + 'px ' + FONT; g.fillText(cu.coins, r.x + 34 * k, by + 6 * k);
-  starPath(g, r.x + 96 * k, by, 9 * k, 4 * k); g.fillStyle = '#ffc233'; g.fill(); g.lineWidth = 2.5; g.stroke();
-  g.fillStyle = C.ink; g.fillText(cu.stars, r.x + 110 * k, by + 6 * k);
+  const by = oy + 106 * k;
+  g.beginPath(); g.arc(ox + 22 * k, by, 8 * k, 0, TAU); g.fillStyle = '#ffd84a'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = C.ink; g.stroke();
+  g.textAlign = 'left'; g.fillStyle = C.ink; g.font = Math.round(17 * k) + 'px ' + FONT; g.fillText(cu.coins, ox + 34 * k, by + 6 * k);
+  starPath(g, ox + 96 * k, by, 9 * k, 4 * k); g.fillStyle = '#ffc233'; g.fill(); g.lineWidth = 2.5; g.stroke();
+  g.fillStyle = C.ink; g.fillText(cu.stars, ox + 110 * k, by + 6 * k);
   g.restore();
 }
 function drawHUD() {
+  drawGens();
   const need = 4 + S.level * 3;
   g.beginPath(); g.arc(30, 30, 22, 0, TAU); g.fillStyle = C.coral; g.fill(); g.lineWidth = 3; g.strokeStyle = C.ink; g.stroke();
   g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '24px ' + FONT; g.fillText(S.level, 30, 38);
@@ -739,7 +770,7 @@ function drawHUD() {
   const e = exitBtn(); pill(e.x, e.y, e.w, e.h, '#fff');
   g.strokeStyle = C.coral; g.lineWidth = 5; g.lineCap = 'round';
   g.beginPath(); g.moveTo(e.x + 14, e.y + 14); g.lineTo(e.x + 30, e.y + 30); g.moveTo(e.x + 30, e.y + 14); g.lineTo(e.x + 14, e.y + 30); g.stroke();
-  const by = layout === 'port' ? H - 48 : H - 40;
+  const by = layout === 'port' ? H - 34 : H - 40;
   g.textAlign = 'center';
   if (S.msg) { pill(W / 2 - 190, by - 4, 380, 34, C.butter); g.fillStyle = C.ink; g.font = '17px ' + FONT; g.fillText(S.msg.text, W / 2, by + 19); }
   else {
@@ -747,7 +778,7 @@ function drawHUD() {
     if (it && it.k === 'i') {
       pill(W / 2 - 190, by - 4, 380, 34, C.mint); g.fillStyle = C.ink; g.font = '17px ' + FONT;
       g.fillText(NAMES[it.ch][it.t] + ' · bậc ' + (it.t + 1) + '/5' + (it.t < 4 ? ' → ' + NAMES[it.ch][it.t + 1] : ' · cao nhất'), W / 2, by + 19);
-    } else { g.fillStyle = T.text; g.globalAlpha = 0.6; g.font = '15px ' + FONT; g.fillText('Kéo hai món giống nhau vào nhau để ghép', W / 2, by + 18); g.globalAlpha = 1; }
+    } else { g.fillStyle = T.text; g.globalAlpha = 0.6; g.font = '15px ' + FONT; g.fillText('Chạm nút lấy món, kéo hai món giống nhau để ghép', W / 2, by + 18); g.globalAlpha = 1; }
   }
   g.textAlign = 'left';
 }
